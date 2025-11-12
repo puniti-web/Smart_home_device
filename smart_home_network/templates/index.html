@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Light Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .light-container {
+            position: relative;
+            margin: 40px 0;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .light-bulb {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 8px solid #333;
+            background: #2c2c2c;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .light-bulb.on {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border-color: #ffd700;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.8),
+                        0 0 100px rgba(255, 215, 0, 0.6),
+                        0 0 150px rgba(255, 215, 0, 0.4);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 50px rgba(255, 215, 0, 0.8),
+                            0 0 100px rgba(255, 215, 0, 0.6),
+                            0 0 150px rgba(255, 215, 0, 0.4);
+            }
+            to {
+                box-shadow: 0 0 60px rgba(255, 215, 0, 0.9),
+                            0 0 120px rgba(255, 215, 0, 0.7),
+                            0 0 180px rgba(255, 215, 0, 0.5);
+            }
+        }
+
+        .light-bulb::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 30px;
+            background: #333;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .light-bulb.on::before {
+            background: #ffd700;
+        }
+
+        .status-text {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 20px;
+            color: #333;
+            transition: color 0.3s ease;
+        }
+
+        .status-text.on {
+            color: #ffd700;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-toggle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-on {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-off {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .error {
+            display: none;
+            margin-top: 20px;
+            padding: 10px;
+            background: #ffebee;
+            color: #c62828;
+            border-radius: 5px;
+            border-left: 4px solid #c62828;
+        }
+
+        .last-updated {
+            margin-top: 20px;
+            font-size: 0.8em;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💡 Smart Light Controller</h1>
+        <p class="subtitle">Control your smart light device</p>
+        
+        <div class="light-container">
+            <div class="light-bulb" id="lightBulb"></div>
+        </div>
+        
+        <div class="status-text" id="statusText">OFF</div>
+        
+        <div class="controls">
+            <button class="btn-toggle" onclick="toggleLight()">Toggle Light</button>
+            <button class="btn-on" onclick="turnOn()">Turn On</button>
+            <button class="btn-off" onclick="turnOff()">Turn Off</button>
+        </div>
+        
+        <div class="loading" id="loading">Loading...</div>
+        <div class="error" id="error"></div>
+        <div class="last-updated" id="lastUpdated"></div>
+    </div>
+
+    <script>
+        let pollingInterval;
+
+        // Update the UI based on light state
+        function updateUI(state) {
+            const lightBulb = document.getElementById('lightBulb');
+            const statusText = document.getElementById('statusText');
+            const isOn = state.power === 'on';
+            
+            if (isOn) {
+                lightBulb.classList.add('on');
+                statusText.textContent = 'ON';
+                statusText.classList.add('on');
+            } else {
+                lightBulb.classList.remove('on');
+                statusText.textContent = 'OFF';
+                statusText.classList.remove('on');
+            }
+            
+            updateLastUpdated();
+        }
+
+        // Update last updated timestamp
+        function updateLastUpdated() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('lastUpdated').textContent = `Last updated: ${timeString}`;
+        }
+
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Show loading state
+        function setLoading(loading) {
+            document.getElementById('loading').style.display = loading ? 'block' : 'none';
+        }
+
+        // Make API request
+        async function makeRequest(path, data = null) {
+            try {
+                setLoading(true);
+                const options = {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                };
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                const response = await fetch(path, options);
+                const result = await response.json();
+                
+                // Update status after command
+                await fetchStatus();
+                return result;
+            } catch (error) {
+                showError(`Error: ${error.message}`);
+                console.error('Error:', error);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Fetch current status
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                updateUI(data);
+            } catch (error) {
+                showError(`Error fetching status: ${error.message}`);
+                console.error('Error:', error);
+            }
+        }
+
+        // Toggle light
+        async function toggleLight() {
+            await makeRequest('/toggle');
+        }
+
+        // Turn light on
+        async function turnOn() {
+            await makeRequest('/set', { power: 'on' });
+        }
+
+        // Turn light off
+        async function turnOff() {
+            await makeRequest('/set', { power: 'off' });
+        }
+
+        // Start polling for status updates
+        function startPolling() {
+            fetchStatus(); // Initial fetch
+            pollingInterval = setInterval(fetchStatus, 2000); // Poll every 2 seconds
+        }
+
+        // Stop polling
+        function stopPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            startPolling();
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopPolling();
+        });
+    </script>
+</body>
+</html>
+
